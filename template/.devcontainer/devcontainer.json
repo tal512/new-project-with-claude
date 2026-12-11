@@ -1,0 +1,18 @@
+{
+  "name": "__SLUG__",
+  // Reuse the project's compose setup: the editor attaches to the `app` container.
+  "dockerComposeFile": ["../compose.yaml"],
+  "service": "app",
+  "runServices": ["app"],
+  "workspaceFolder": "/app",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "node",
+  // compose.yaml already maps the container user to the host UID/GID via .env.
+  "updateRemoteUserUID": false,
+
+  // Runs on the host before the containers start: create .env with this user's IDs.
+  "initializeCommand": "test -f .env || sed \"s/^HOST_UID=.*/HOST_UID=$(id -u)/; s/^HOST_GID=.*/HOST_GID=$(id -g)/\" .env.example > .env",
+
+  // Don't let VS Code forward ports on its own; publish them in compose.yaml.
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

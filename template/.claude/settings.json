@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "deny": ["Bash(git push)", "Bash(git push:*)"]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -e /run/claude-firewall-initialized ] || [ \"${__ENV___ALLOW_HOST_CLAUDE:-}\" = 1 ] || { echo 'Claude Code runs only in the sandbox in this project: start it with ./claude-sandbox.sh. For tooling changes (read-only in the sandbox): __ENV___ALLOW_HOST_CLAUDE=1 claude' >&2; exit 2; }"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -e /run/claude-firewall-initialized ] || [ \"${__ENV___ALLOW_HOST_CLAUDE:-}\" = 1 ] || { echo 'Blocked: Claude Code runs only in the sandbox in this project (./claude-sandbox.sh).' >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}

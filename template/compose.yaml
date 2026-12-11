@@ -1,0 +1,59 @@
+# The project name keeps this project's containers and volumes apart from other projects'.
+name: __SLUG__
+
+services:
+  # The project's toolchain, idle until there is a dev server to run (Dockerfile, `dev` stage).
+  # Also the VS Code dev container. Run tools in it: `docker compose run --rm app <command>`.
+  app:
+    build:
+      context: .
+      target: dev
+      args:
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    init: true
+    volumes:
+      - .:/app
+
+  # Claude Code in a sandbox: start it with ./claude-sandbox.sh, not directly. It sees only this
+  # folder and reaches only an allowlist of domains (docker/init-firewall.sh).
+  claude:
+    profiles: ["sandbox"]
+    build:
+      context: .
+      target: sandbox
+      args:
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    cap_add: [NET_ADMIN, NET_RAW]
+    shm_size: 1gb
+    init: true
+    stdin_open: true
+    tty: true
+    environment:
+      EXTRA_ALLOWED_DOMAINS: ${EXTRA_ALLOWED_DOMAINS:-}
+      # Commits get the host's git identity (claude-sandbox.sh); there is nothing to push with.
+      GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-}
+      GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL:-}
+      GIT_COMMITTER_NAME: ${GIT_COMMITTER_NAME:-}
+      GIT_COMMITTER_EMAIL: ${GIT_COMMITTER_EMAIL:-}
+    volumes:
+      - .:/app
+      - claude_config:/home/node/.claude
+      - claude_history:/commandhistory
+      # Read-only: what runs on the host, or decides how the sandbox is built and started.
+      - ./.git/config:/app/.git/config:ro
+      - ./.git/hooks:/app/.git/hooks:ro
+      - ./.devcontainer:/app/.devcontainer:ro
+      - ./.claude/settings.json:/app/.claude/settings.json:ro
+      - ./compose.yaml:/app/compose.yaml:ro
+      - ./Dockerfile:/app/Dockerfile:ro
+      - ./.dockerignore:/app/.dockerignore:ro
+      - ./docker:/app/docker:ro
+      - ./claude-sandbox.sh:/app/claude-sandbox.sh:ro
+      - ./.env:/app/.env:ro
+
+volumes:
+  # The sandbox's Claude login and memory, and its shell history: this project's own.
+  claude_config:
+  claude_history:
